@@ -35,6 +35,21 @@ slideshow (pointing at this repo's `wallpapers/` directory). Pass `--no-panels`
 to keep your current panel layout. It only edits your user config and never
 needs root.
 
+### Login screen (SDDM)
+
+The desktop and lock screen are per-user, but the **login greeter** (where you
+pick the session, language and user at boot) is SDDM, a system service. With no
+config it shows a plain built-in theme that clashes with the rice. To theme it
+to match — Breeze theme, a rice wallpaper as background, Adwaita cursor — run
+(it needs root, and copies the wallpaper to a path the `sddm` user can read):
+
+```sh
+sudo ./scripts/setup-sddm.sh            # uses the first wallpaper
+sudo ./scripts/setup-sddm.sh 1329850.png  # or pick one from wallpapers/
+```
+
+Reboot (or `systemctl restart sddm`, which closes your session) to see it.
+
 > Note: without `--no-panels` the script **rebuilds the panels from scratch**,
 > removing any existing panels and their pinned apps. The manual, step-by-step
 > route below is still fully valid if you prefer to build things by hand.
