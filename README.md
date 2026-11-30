@@ -6,12 +6,45 @@ screenshots:
 
 ![](/assets/rice1.png "ss")
 
+## Compatibility (latest Arch + Plasma 6)
+
+The original guide below was written for **Plasma 5 on X11**. This fork has been
+updated and verified on a current setup:
+
+- Distribution: Arch Linux (rolling)
+- Desktop Environment: **KDE Plasma 6** (Wayland, also works on X11)
+- Window Manager: KWin
+
+The vendored custom themes still load on Plasma 6. The only changes needed are
+the CLI tool names (Plasma 6 ships `kwriteconfig6`, `kreadconfig6`, `qdbus6`,
+`plasma-apply-desktoptheme`) and the panel-scripting API (`new Panel()`), all of
+which are handled by the scripts under [`scripts/`](scripts/).
+
+### Quick apply (automated)
+
+On a running Plasma 6 session, from the repo root:
+
+```sh
+./scripts/apply-rice.sh
+```
+
+This installs the custom Plasma style and Aurorae decoration into
+`~/.local/share`, fetches the `Flatery-Black` icons, sets the cursor, icons,
+application style and global theme, and builds both panels plus the wallpaper
+slideshow (pointing at this repo's `wallpapers/` directory). Pass `--no-panels`
+to keep your current panel layout. It only edits your user config and never
+needs root.
+
+> Note: without `--no-panels` the script **rebuilds the panels from scratch**,
+> removing any existing panels and their pinned apps. The manual, step-by-step
+> route below is still fully valid if you prefer to build things by hand.
+
 ## My Setup
 
 - Kernel: 6.6.4
 - Distribution: Arch Linux
 - Resolution: 1920x1080
-- Desktop Environment: KDE Plasma (X11)
+- Desktop Environment: KDE Plasma (X11) — *see the compatibility note above for Plasma 6 / Wayland*
 - Window Manager: KWin
 - GPU: Nvidia GeForce GTX 1660 Ti Mobile
 
@@ -22,6 +55,9 @@ As for wallpapers I found very talanted artist Abyss and used their anime styled
 To set wallpapers, right click on desktop and select "Configure Desktop and Wallpaper". Select "folder view" for "layout", "wallpaper type" as "slideshow", "positioning" as "scaled and cropped". Set "order" and "change every" options as you like, my preference is random every 1 hour. And then select the folder containing all your wallpapers.
 
 Same can be applied to lock screen wallpapers through `Settings/Workspace Behaviour/Screen Locking/Appearance:Configure`.
+
+On Plasma 6, `./scripts/apply-rice.sh` sets this slideshow up for you (random,
+every hour, scaled and cropped), pointing at the repo's `wallpapers/` folder.
 
 ## Panels
 
@@ -36,6 +72,11 @@ For dock or panel at the bottom add new empty panel and them move it to the bott
 ![](/assets/dock.png "dock")
 
 Don't worry if your panels are not rounded and not transparent, we will set this parameters in another sections.
+
+On Plasma 6 this whole panel layout is reproduced automatically by
+[`scripts/setup-panels.js`](scripts/setup-panels.js) (invoked by `apply-rice.sh`):
+a floating 30px top bar with launcher, global menu, clock, pager and system tray,
+and a floating 60px auto-hiding bottom dock with an icons-only task manager.
 
 ## Themes and adjustments
 
@@ -65,13 +106,24 @@ Customised file is in `custom themes` directory and named `Sweet-Dark-transparen
 
 ### Fonts, Icons, Cursors
 
-My fonts are default. Icons are set `Flatery-Black` (you can find it in store). And cursors are set to `Adwaita`.
+My fonts are default. Icons are set `Flatery-Black` (you can find it in store,
+or the apply script fetches it from [cbrnix/Flatery](https://github.com/cbrnix/Flatery)).
+And cursors are set to `Adwaita` (shipped with the `adwaita-cursors`/`gnome-themes-extra` package).
 
 ## Colors
 
 As you can see I have not mentioned `Colors` in `Theme` section. It is because I use different approach to set colors, and this approach achieves dinamic color schemes depending on your wallpaper. Getting your color scheme from wallpaper makes your desktop look feel complete.
 
 luisbocanegra's github project named `kde-material-you-colors` helps us achieve this functionality. [here is link to project's github page](https://github.com/luisbocanegra/kde-material-you-colors.git). I will not mention how to install this widget as it is explained clearly in project's github page.
+
+On a current Arch system the easiest install is the AUR package (Plasma 6 build):
+
+```sh
+yay -S kde-material-you-colors
+```
+
+Then add the **Material You Colors** widget to a panel (it manages the daemon),
+or run `kde-material-you-colors` once to start it.
 
 
 
