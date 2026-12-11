@@ -8,7 +8,7 @@
 #
 # It:
 #   - selects the KDE "breeze" SDDM theme,
-#   - uses a rice wallpaper as the background, copied to a system path the
+#   - uses a static ASCII Black Hole frame, copied to a system path the
 #     unprivileged `sddm` user can actually read (it cannot read your /home),
 #   - sets the Adwaita cursor.
 #
@@ -16,7 +16,8 @@
 #   sudo ./scripts/setup-sddm.sh [wallpaper]
 #
 # [wallpaper] is optional: an absolute path, or a filename inside wallpapers/.
-# Defaults to the first image in the repo's wallpapers/ directory.
+# Defaults to assets/black-hole-login.png. The animation needs a user session
+# and cannot run inside SDDM; the desktop service starts after KDE login.
 #
 set -euo pipefail
 
@@ -35,7 +36,7 @@ CURSOR="Adwaita"
 
 # ---- resolve wallpaper ----
 WP="${1:-}"
-if   [ -z "$WP" ];      then WP="$WP_DIR/$(ls "$WP_DIR" | head -1)"
+if   [ -z "$WP" ];      then WP="$REPO_ROOT/assets/black-hole-login.png"
 elif [ ! -e "$WP" ];    then WP="$WP_DIR/$WP"   # treat as a name inside wallpapers/
 fi
 [ -f "$WP" ] || { echo "Wallpaper not found: $WP" >&2; exit 1; }
