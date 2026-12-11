@@ -5,7 +5,7 @@
 # Applies the rice on a running KDE Plasma 6 session (Wayland or X11), on a
 # current Arch Linux install. It installs the vendored custom themes, the
 # Flatery-Black icons and writes the matching appearance settings, then builds
-# the panels and wallpaper slideshow via Plasma scripting.
+# the panels via Plasma scripting and installs ASCII Wallpaper as a user service.
 #
 # It only touches your own user config (~/.config, ~/.local/share) and never
 # needs root. Re-running it is safe (idempotent) for everything except the
@@ -13,13 +13,14 @@
 #
 # Usage:
 #   ./scripts/apply-rice.sh            # install themes + settings + panels
-#   ./scripts/apply-rice.sh --no-panels # skip the panel/wallpaper rebuild
+#   ./scripts/apply-rice.sh --no-panels # keep panels, install ASCII Wallpaper
+#   ./scripts/apply-rice.sh --wallpaper-only # only install/apply ASCII Wallpaper
+#   ./scripts/apply-rice.sh --no-wallpaper # keep the current wallpaper
 #
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 THEMES_DIR="$REPO_ROOT/custom themes"
-WALLPAPER_DIR="$REPO_ROOT/wallpapers"
 
 # ---- appearance targets --------------------------------------------------
 PLASMA_STYLE="ROUNDED-COLOR-OPAQUE-CUSTOM"
@@ -30,7 +31,22 @@ APP_STYLE="Breeze"
 LOOKANDFEEL="org.kde.breezedark.desktop"
 
 DO_PANELS=1
-[ "${1:-}" = "--no-panels" ] && DO_PANELS=0
+DO_WALLPAPER=1
+WALLPAPER_ONLY=0
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --no-panels) DO_PANELS=0 ;;
+        --no-wallpaper) DO_WALLPAPER=0 ;;
+        --wallpaper-only) WALLPAPER_ONLY=1 ;;
+        --help|-h) printf 'Usage: %s [--no-panels] [--no-wallpaper] [--wallpaper-only]\n' "$0"; exit 0 ;;
+        *) printf 'Unknown option: %s\n' "$1" >&2; exit 2 ;;
+    esac
+    shift
+done
+if [[ "$WALLPAPER_ONLY" -eq 1 && "$DO_WALLPAPER" -eq 0 ]]; then
+    printf '%s\n' '--wallpaper-only and --no-wallpaper cannot be combined.' >&2
+    exit 2
+fi
 
 # ---- tool resolution (Plasma 6 first, fall back to Plasma 5) -------------
 kw() { if command -v kwriteconfig6 >/dev/null 2>&1; then kwriteconfig6 "$@"; else kwriteconfig5 "$@"; fi; }
@@ -95,26 +111,30 @@ apply_live() {
     qd org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 }
 
-setup_panels_and_wallpaper() {
+setup_panels() {
     if ! qd org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'print("ok")' >/dev/null 2>&1; then
-        warn "plasmashell is not running; skipping panels + wallpaper."
+        warn "plasmashell is not running; skipping panels."
         warn "Run this script again from inside a Plasma session to build the panels."
         return
     fi
-    log "Building panels (top bar + bottom dock) and wallpaper slideshow"
+    log "Building panels (top bar + bottom dock)"
     local js
     js="$(cat "$REPO_ROOT/scripts/setup-panels.js")"
-    js="${js//@@WALLPAPER_DIR@@/$WALLPAPER_DIR}"
     qd org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" >/dev/null \
         || warn "panel script failed"
 }
 
 main() {
+    if [[ "$WALLPAPER_ONLY" -eq 1 ]]; then
+        bash "$REPO_ROOT/scripts/setup-wallpaper.sh"
+        return
+    fi
     install_themes
     install_icons
     write_appearance
     apply_live
-    [ "$DO_PANELS" -eq 1 ] && setup_panels_and_wallpaper
+    if [[ "$DO_PANELS" -eq 1 ]]; then setup_panels; fi
+    if [[ "$DO_WALLPAPER" -eq 1 ]]; then bash "$REPO_ROOT/scripts/setup-wallpaper.sh"; fi
     log "Done. If icons or window borders didn't update, log out and back in."
 }
 
